@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/3f3st0228k/podpilot/releases/latest"><img alt="Versione 0.2.0" src="https://img.shields.io/badge/release-0.2.0-35d0e8?style=flat-square"></a>
+  <a href="LICENSE"><img alt="Licenza Apache 2.0 con Commons Clause" src="https://img.shields.io/badge/licenza-Apache%202.0%20%2B%20Commons%20Clause-8aa0b3?style=flat-square"></a>
   <img alt="Piattaforme" src="https://img.shields.io/badge/Linux%20%C2%B7%20Windows-0b1119?style=flat-square">
   <img alt="Go" src="https://img.shields.io/badge/Go-1.26-00add8?style=flat-square&logo=go&logoColor=white">
   <img alt="Svelte" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square&logo=svelte&logoColor=white">
@@ -22,7 +23,7 @@
 
 ## Indice
 
-[Scaricare e installare](#scaricare-e-installare) · [Funzionalità](#funzionalità) · [Compilare dai sorgenti](#compilare-dai-sorgenti) · [Scorciatoie](#scorciatoie) · [Test](#test) · [Struttura](#struttura-del-repository) · [Limiti noti](#limiti-noti)
+[Scaricare e installare](#scaricare-e-installare) · [Funzionalità](#funzionalità) · [Compilare dai sorgenti](#compilare-dai-sorgenti) · [Scorciatoie](#scorciatoie) · [Licenza](#licenza) · [Test](#test) · [Struttura](#struttura-del-repository) · [Limiti noti](#limiti-noti)
 
 ## Scaricare e installare
 
@@ -196,3 +197,13 @@ docs/                   immagini di questo file
 - Helm legge le release salvate nei Secret, non nei ConfigMap.
 - La scansione delle immagini richiede `trivy`; export e import del backup non sono ancora stati provati su un'installazione reale.
 - Provato su Linux. Il binario Windows è compilato dal workflow ma non è stato verificato; macOS non è fornito.
+
+## Licenza
+
+PodPilot è rilasciato con la licenza [Apache 2.0](LICENSE) con la **Commons Clause**.
+
+- **Puoi** usarlo liberamente, anche per lavoro (DevOps, aziende, consulenti che lo usano come strumento), leggerlo, modificarlo e ridistribuirlo gratuitamente.
+- **Devi** mantenere la licenza, l'avviso di copyright e il file [NOTICE](NOTICE) in ogni copia o versione modificata, indicando le modifiche che fai.
+- **Non puoi** venderlo: né rivenderlo, né offrirlo a pagamento (anche come servizio ospitato o come servizio di assistenza) quando il valore del prodotto deriva in modo sostanziale da PodPilot.
+
+Non è una licenza "open source" in senso stretto, a causa del divieto di vendita. Per accordi commerciali scrivi all'autore.
