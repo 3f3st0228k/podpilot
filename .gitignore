@@ -4,3 +4,4 @@ build/bin
 frontend/tests/.out
 dist
 frontend/.vscode
+build/windows/installer/tmp

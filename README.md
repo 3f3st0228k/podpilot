@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/3f3st0228k/podpilot/releases/latest"><img alt="Ultima release" src="https://img.shields.io/github/v/release/3f3st0228k/podpilot?color=35d0e8&label=release&style=flat-square"></a>
+  <a href="https://github.com/3f3st0228k/podpilot/releases/latest"><img alt="Versione 0.2.0" src="https://img.shields.io/badge/release-0.2.0-35d0e8?style=flat-square"></a>
   <img alt="Piattaforme" src="https://img.shields.io/badge/Linux%20%C2%B7%20Windows-0b1119?style=flat-square">
   <img alt="Go" src="https://img.shields.io/badge/Go-1.26-00add8?style=flat-square&logo=go&logoColor=white">
   <img alt="Svelte" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square&logo=svelte&logoColor=white">

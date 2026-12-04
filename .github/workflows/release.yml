@@ -59,6 +59,15 @@ jobs:
       - run: |
           ver="${GITHUB_REF_NAME#v}"
           wails build -nsis -webview2 embed -ldflags "-X podpilot/internal/app.version=$ver"
+      - name: Installer (built explicitly when wails skipped it)
+        run: |
+          ls build/bin
+          if ! ls build/bin/*installer.exe >/dev/null 2>&1; then
+            mkdir -p build/windows/installer/tmp
+            [ -f build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe ] || curl -fsSL "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -o build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe
+            MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/NSIS/makensis.exe" '-DARG_WAILS_AMD64_BINARY=..\..\bin\podpilot.exe' build/windows/installer/project.nsi
+          fi
+          ls build/bin/*installer.exe
       - name: Sign exe and installer
         if: env.HAVE_CERT == 'true'
         shell: pwsh
