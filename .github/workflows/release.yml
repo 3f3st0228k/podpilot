@@ -16,41 +16,77 @@ jobs:
         with: { node-version: 22 }
       - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
       - run: cd frontend && npm ci && npm test && npx svelte-check && npm run build
-      - run: go vet -tags webkit2_41 . && go test -tags webkit2_41 -run 'VersionLess|NewAlerts|RemoveRestore' .
+      - run: go vet -tags webkit2_41 ./... && go test -tags webkit2_41 -run 'VersionLess|NewAlerts|RemoveRestore|LocalShell' ./...
+      - run: GOOS=windows go vet ./...
 
-  binaries:
+  linux:
     if: startsWith(github.ref, 'refs/tags/v')
-    strategy:
-      matrix:
-        include:
-          - { os: ubuntu-22.04, tags: webkit2_41, src: build/bin/podpilot, out: linux-amd64 }
-          - { os: windows-latest, tags: '', src: build/bin/podpilot.exe, out: windows-amd64.exe }
-    runs-on: ${{ matrix.os }}
-    defaults: { run: { shell: bash } }
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
       - run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
       - run: |
           ver="${GITHUB_REF_NAME#v}"
-          wails build -tags "${{ matrix.tags }}" -ldflags "-X main.version=$ver"
+          wails build -tags webkit2_41 -ldflags "-X podpilot/internal/app.version=$ver"
           mkdir -p dist
-          cp "${{ matrix.src }}" "dist/podpilot-$ver-${{ matrix.out }}"
+          cp build/bin/podpilot "dist/podpilot-$ver-linux-amd64"
+          build/linux/deb.sh "$ver" && mv dist/podpilot_${ver}_amd64.deb dist/podpilot-$ver-linux-amd64.deb
       - uses: actions/upload-artifact@v4
-        with: { name: "bin-${{ matrix.out }}", path: dist/* }
+        with: { name: linux, path: dist/* }
+
+  windows:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    env:
+      # Optional code signing: add these repository secrets to sign the exe and the installer.
+      HAVE_CERT: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
+      PFX: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+      PFX_PASS: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: choco install nsis -y --no-progress
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+      - run: |
+          ver="${GITHUB_REF_NAME#v}"
+          wails build -nsis -webview2 embed -ldflags "-X podpilot/internal/app.version=$ver"
+      - name: Sign exe and installer
+        if: env.HAVE_CERT == 'true'
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:PFX))
+          $st = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
+          $sign = @("sign", "/f", "cert.pfx", "/p", $env:PFX_PASS, "/fd", "SHA256", "/tr", "http://timestamp.digicert.com", "/td", "SHA256")
+          & $st @sign build\bin\podpilot.exe
+          # rebuild the installer around the signed exe, then sign it too
+          & "C:\Program Files (x86)\NSIS\makensis.exe" "-DARG_WAILS_AMD64_BINARY=..\..\bin\podpilot.exe" build\windows\installer\project.nsi
+          & $st @sign (Get-ChildItem build\bin\*installer.exe).FullName
+          Remove-Item cert.pfx
+      - run: |
+          ver="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          cp build/bin/podpilot.exe "dist/podpilot-$ver-windows-amd64.exe"
+          cp build/bin/*installer.exe "dist/podpilot-$ver-windows-amd64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/* }
 
   release:
-    needs: binaries
+    needs: [linux, windows]
     runs-on: ubuntu-22.04
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
+      - run: cd dist && sha256sum * > SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*

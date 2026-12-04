@@ -9,5 +9,12 @@
   "author": {
     "name": "Antonio Bifulco",
     "email": ""
+  },
+  "info": {
+    "companyName": "Antonio Bifulco",
+    "productName": "PodPilot",
+    "productVersion": "0.2.0",
+    "copyright": "© Antonio Bifulco",
+    "comments": "Kubernetes multi-cluster manager"
   }
 }

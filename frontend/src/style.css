@@ -1,23 +1,26 @@
-@import '@fontsource/ibm-plex-sans/400.css';
-@import '@fontsource/ibm-plex-sans/500.css';
-@import '@fontsource/ibm-plex-sans/600.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/500.css';
+@import '@fontsource/barlow/600.css';
+@import '@fontsource/overpass-mono/400.css';
+@import '@fontsource/overpass-mono/500.css';
 @import '@xterm/xterm/css/xterm.css';
 
 :root {
-  /* graphite surfaces, one accent (the logo blue), muted status colours */
-  --bg: #0b0d11; --s1: #0f1217; --s2: #141820; --s3: #1a1f29; --s4: #232936;
-  --line: #1c212a; --line2: #2a303c;
-  --text: #d9dde5; --dim: #8d94a1; --faint: #5f6672;
-  --accent: #5b8def; --accent2: #5b8def; --on-accent: #0b0d11;
+  /* glass cockpit: night-blue instrument panels. cyan = what you can act on, magenta = the active route
+     (current cluster), green/amber/red = status only */
+  --bg: #070b10; --s1: #0b1119; --s2: #101822; --s3: #16212e; --s4: #1e2c3d;
+  --line: #15202c; --line2: #243445;
+  --text: #d6e2ec; --dim: #8aa0b3; --faint: #566a7d;
+  --accent: #35d0e8; --accent2: #35d0e8; --on-accent: #04131a;
+  --route: #e25cc0;
   --grad: var(--accent);
-  --ok: #4fb286; --warn: #d4a24c; --bad: #e0696b; --info: #5b8def;
-  --code: #080a0d; --code-text: #c3c8d2;
-  --r: 5px;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
-  font-family: 'IBM Plex Sans', system-ui, sans-serif; color-scheme: dark; font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  --ok: #3fcf8e; --warn: #f0b240; --bad: #ff6b5e; --info: #35d0e8;
+  --glow: 0 0 7px;
+  --code: #060a0e; --code-text: #c3d2de;
+  --r: 3px;
+  --mono: 'Overpass Mono', ui-monospace, monospace;
+  font-family: 'Barlow', system-ui, sans-serif; color-scheme: dark; font-size: 13px;
+  font-variant-numeric: tabular-nums; letter-spacing: .012em;
 }
 * { box-sizing: border-box; }
 html, body, #app { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
@@ -39,7 +42,9 @@ input[type=checkbox] { accent-color: var(--accent); width: 13px; height: 13px; p
 .btn:hover { background: var(--s3); border-color: var(--faint); }
 .btn:disabled { opacity: .4; pointer-events: none; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.btn.primary:hover { filter: brightness(1.08); }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.primary { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 14px -4px var(--accent); }
+:root[data-theme='light'] .btn.primary { box-shadow: none; }
 .btn.danger { color: var(--bad); } .btn.danger:hover { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--s2)); }
 .btn.ghost { background: transparent; border-color: transparent; } .btn.ghost:hover { background: var(--s2); border-color: transparent; }
 .btn.sm { padding: 3px 8px; font-size: 12px; border-radius: 4px; }
@@ -47,9 +52,9 @@ input[type=checkbox] { accent-color: var(--accent); width: 13px; height: 13px; p
 .icon-btn:hover { background: var(--s3); color: var(--text); }
 .icon-btn.on { background: var(--s4); color: var(--accent); }
 
-/* status = coloured text with a small square marker, no pill background */
+/* status lamp: a small square that glows in the status colour (the glow is off on the light theme) */
 .pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 12px; color: var(--dim); }
-.pill::before { content: ''; width: 6px; height: 6px; border-radius: 1px; background: currentColor; flex: none; }
+.pill::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: currentColor; flex: none; box-shadow: var(--glow) color-mix(in srgb, currentColor 70%, transparent); }
 .pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
 .chip { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 3px; background: var(--s2); border: 1px solid var(--line); color: var(--dim); margin: 0 5px 5px 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
 .kbd { font-family: var(--mono); font-size: 10.5px; padding: 0 5px; border-radius: 3px; border: 1px solid var(--line2); background: var(--s1); color: var(--dim); }
@@ -58,11 +63,13 @@ input[type=checkbox] { accent-color: var(--accent); width: 13px; height: 13px; p
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 :root[data-theme='light'] {
-  --bg: #f5f6f8; --s1: #ffffff; --s2: #f0f2f5; --s3: #e7eaef; --s4: #dce0e8;
-  --line: #e4e7ec; --line2: #cdd2db;
-  --text: #1b2029; --dim: #556070; --faint: #8891a0;
-  --on-accent: #ffffff; --code: #f4f5f8; --code-text: #2b3140;
-  --ok: #1f8f5f; --warn: #a96f0b; --bad: #c93c3f;
+  /* chart paper: warm grey-green sheet, ink-blue text */
+  --bg: #e9ece6; --s1: #f4f5f0; --s2: #ecefe8; --s3: #e0e5dc; --s4: #d3dacd;
+  --line: #d8ddd0; --line2: #bcc6b8;
+  --text: #14222e; --dim: #46586a; --faint: #7a8a98;
+  --on-accent: #ffffff; --route: #b0348f; --glow: 0 0 0;
+  --code: #f1f3ec; --code-text: #22303d;
+  --ok: #1b8a5a; --warn: #a56a00; --bad: #c23b2e;
   color-scheme: light;
 }
 :root[data-theme='light'] ::-webkit-scrollbar-thumb { background: var(--line2); }

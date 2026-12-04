@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { compile, tokenize, secs } from '../src/lib/filter.ts'
+import { compile, tokenize, secs } from '../src/lib/core/filter.ts'
 
 const cols = ['Name', 'Ready', 'Status', 'Restarts', 'Age']
 const row = (name: string, ns: string, cells: string[], labels: Record<string, string> = {}) => ({ name, namespace: ns, cells: [name, ...cells], labels })

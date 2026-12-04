@@ -12,7 +12,8 @@ cat > ~/.local/share/applications/podpilot.desktop <<EOF
 Type=Application
 Name=PodPilot
 Comment=Kubernetes multi-cluster manager
-Exec=$HOME/.local/bin/podpilot
+Exec=$HOME/.local/bin/podpilot %u
+MimeType=x-scheme-handler/podpilot;
 Icon=podpilot
 Terminal=false
 Categories=Development;System;

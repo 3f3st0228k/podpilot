@@ -3,6 +3,8 @@ module podpilot
 go 1.26.0
 
 require (
+	github.com/UserExistsError/conpty v0.1.4
+	github.com/creack/pty v1.1.24
 	github.com/wailsapp/wails/v2 v2.17.1
 	k8s.io/api v0.37.3
 	k8s.io/apimachinery v0.37.3
@@ -81,5 +83,3 @@ require (
 	sigs.k8s.io/randfill v1.0.0 // indirect
 	sigs.k8s.io/structured-merge-diff/v6 v6.4.2 // indirect
 )
-
-// replace github.com/wailsapp/wails/v2 v2.17.1 => /home/efesto/go/pkg/mod

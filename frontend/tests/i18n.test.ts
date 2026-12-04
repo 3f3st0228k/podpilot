@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { EN } from '../src/lib/i18n.ts'
+import { EN } from '../src/lib/core/i18n.ts'
 
 // every t('…') key used in the UI must have an English translation, and every translation must use the same {placeholders}
 const files: string[] = []

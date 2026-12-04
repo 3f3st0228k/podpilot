@@ -1,132 +1,198 @@
-<p align="center"><img src="docs/logo.png" alt="PodPilot" width="360"></p>
+<p align="center"><img src="docs/logo.png" alt="PodPilot" width="300"></p>
 
-<p align="center"><b>Un client desktop veloce e leggero per gestire uno o più cluster Kubernetes.</b></p>
+<h3 align="center">Il posto di pilotaggio per i tuoi cluster Kubernetes.</h3>
 
-PodPilot è un'alternativa a Freelens/Lens scritta in **Go** con un'interfaccia **Svelte**, impacchettata con [Wails](https://wails.io): un unico binario nativo che usa la webview di sistema, senza Electron. Parla con il cluster tramite `client-go`, il client ufficiale di Kubernetes.
+<p align="center">
+  Client desktop nativo, veloce e leggero: uno o più cluster, log e shell in tempo reale,<br>
+  diagnosi dei problemi, cronologia con annulla e protezioni per i cluster di produzione.
+</p>
+
+<p align="center">
+  <a href="https://github.com/3f3st0228k/podpilot/releases/latest"><img alt="Ultima release" src="https://img.shields.io/github/v/release/3f3st0228k/podpilot?color=35d0e8&label=release&style=flat-square"></a>
+  <img alt="Piattaforme" src="https://img.shields.io/badge/Linux%20%C2%B7%20Windows-0b1119?style=flat-square">
+  <img alt="Go" src="https://img.shields.io/badge/Go-1.26-00add8?style=flat-square&logo=go&logoColor=white">
+  <img alt="Svelte" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square&logo=svelte&logoColor=white">
+  <img alt="Wails" src="https://img.shields.io/badge/Wails-v2-e25cc0?style=flat-square">
+</p>
+
+<p align="center"><img src="docs/overview.png" alt="Panoramica di un cluster in PodPilot" width="900"></p>
+<p align="center"><sub>Le schermate di questo file usano dati di esempio.</sub></p>
+
+---
+
+## Indice
+
+[Scaricare e installare](#scaricare-e-installare) · [Funzionalità](#funzionalità) · [Compilare dai sorgenti](#compilare-dai-sorgenti) · [Scorciatoie](#scorciatoie) · [Test](#test) · [Struttura](#struttura-del-repository) · [Limiti noti](#limiti-noti)
+
+## Scaricare e installare
+
+Vai alla pagina delle [**Releases**](https://github.com/3f3st0228k/podpilot/releases/latest) e scegli il file per il tuo sistema (`X.Y.Z` è la versione):
+
+| Sistema | File | Come si usa |
+|---|---|---|
+| **Linux** (Debian, Ubuntu e derivate) | `podpilot-X.Y.Z-linux-amd64.deb` | installatore con icona e voce nel menu |
+| **Linux** (altre distribuzioni) | `podpilot-X.Y.Z-linux-amd64` | binario singolo, nessuna installazione |
+| **Windows 10/11** | `podpilot-X.Y.Z-windows-amd64-setup.exe` | installatore guidato |
+| **Windows** (portatile) | `podpilot-X.Y.Z-windows-amd64.exe` | binario singolo |
+
+**Linux, pacchetto `.deb`**
+
+```bash
+sudo apt install ./podpilot-X.Y.Z-linux-amd64.deb
+```
+
+Le librerie necessarie (GTK 3 e WebKitGTK 4.1) vengono installate da `apt`. Poi cerca *PodPilot* nel menu delle applicazioni oppure lancia `podpilot`.
+
+**Linux, binario singolo**
+
+```bash
+sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0     # una volta sola
+chmod +x podpilot-X.Y.Z-linux-amd64
+./podpilot-X.Y.Z-linux-amd64
+```
+
+Per avere icona e voce nel lanciatore anche con il binario, usa lo script incluso nel repository: `./build/linux/install.sh` (copia tutto in `~/.local`, senza `sudo`).
+
+**Windows**
+
+Esegui `…-setup.exe` e segui la procedura. Se compare *"Windows ha protetto il PC"* scegli **Ulteriori informazioni → Esegui comunque**: succede con ogni programma privo di firma digitale (vedi la nota più sotto). WebView2 è già presente in Windows 11 e viene incluso nell'installatore per Windows 10.
+
+**Verificare il download**
+
+Ogni release contiene `SHA256SUMS.txt`:
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+<details>
+<summary><b>Windows e l'avviso «fonte non attendibile»</b></summary>
+
+SmartScreen avvisa per ogni programma senza firma digitale. L'unico modo per toglierlo è firmare il binario con un certificato di code signing a pagamento: un certificato EV elimina l'avviso subito, uno standard dopo che il programma ha accumulato reputazione. Il workflow di release firma da solo l'eseguibile e l'installatore se nel repository sono presenti i secret `WINDOWS_CERT_PFX_BASE64` (il file `.pfx` in base64) e `WINDOWS_CERT_PASSWORD`. Senza firma l'app funziona allo stesso modo, resta solo l'avviso.
+</details>
+
+**Primo avvio.** PodPilot legge i cluster da `KUBECONFIG` e da `~/.kube/config` (su Windows `%USERPROFILE%\.kube\config`); altri file si aggiungono da *Impostazioni → Kubeconfig*. I tuoi kubeconfig non vengono mai modificati. Le impostazioni dell'app sono in `~/.config/podpilot/` (su Windows `%AppData%\podpilot\`).
 
 ## Funzionalità
 
-**Navigazione e risorse**
-- Tutti i cluster del tuo kubeconfig (`KUBECONFIG`, `~/.kube/config`) e altri file aggiunti dall'app, con cambio rapido.
-- Scoperta automatica di **ogni risorsa** del cluster, CRD compresi: nessun elenco di tipi da mantenere.
-- Tabelle **live** (watch) con le stesse colonne di `kubectl get`, ordinamento, filtro e scorrimento virtuale per liste molto lunghe.
-- Colonne **CPU e Memoria** per pod e nodi, se nel cluster c'è metrics-server.
-- Righe in errore evidenziate (CrashLoopBackOff, ImagePullBackOff, OOMKilled…).
-- Palette comandi (`Ctrl+K`) per saltare a cluster, risorse e namespace.
+### Lavorare sui cluster
 
-**Dettaglio di una risorsa**
-- **Overview**: metadati, container, condizioni, repliche, dati di ConfigMap e Secret (i valori dei Secret restano nascosti finché non li mostri). Gli owner sono cliccabili.
-- **Pod** di un workload o servizio, con stato in tempo reale.
-- **YAML** con editor (CodeMirror), salvataggio con `Ctrl+S`: prima di scrivere mostra il **diff rispetto al cluster** (dry-run lato server) e chiede conferma.
-- **Revisioni** dei Deployment, con ripristino (rollback) di una revisione precedente.
-- **Logs**: streaming con follow (si riconnette da solo se la connessione cade o il container riparte), pausa senza perdere righe, scroll automatico che si ferma mentre leggi righe più vecchie, filtro, timestamp, container precedente, salvataggio su file e **log unificati di tutti i pod** di un Deployment/StatefulSet/DaemonSet (stile stern, un colore per pod; i pod creati dopo vengono aggiunti allo stream).
-- **Shell** interattiva nel container (xterm.js), `Ctrl+C` copia se c'è una selezione, `Ctrl+Shift+C/V` copia/incolla, segue il tema.
-- **Eventi** dell'oggetto.
+- **Tutti i cluster in un posto**: contesti dal kubeconfig, cambio rapido, possibilità di nascondere quelli che non servono e **nuova finestra** per usarne due affiancati.
+- **Ogni risorsa, CRD compresi**: PodPilot scopre i tipi disponibili nel cluster, senza elenchi da mantenere.
+- **Tabelle in tempo reale** con le colonne di `kubectl get`, ordinamento, scorrimento virtuale per liste molto lunghe, CPU e memoria per pod e nodi (con metrics-server) ed evidenza delle righe in errore.
+- **Pod e container**: un quadratino colorato per ogni container (init, normali, di debug), il nodo sempre visibile e nel dettaglio stato, ultimo errore, risorse e porte.
+- **Dettaglio di un oggetto**: panoramica con proprietari cliccabili, **editor YAML** che prima di salvare mostra il **diff rispetto al cluster** (dry-run lato server), revisioni dei Deployment con **rollback**, eventi.
+- **Azioni**: scala, riavvia il rollout, elimina, cordon/uncordon, **drain** dei nodi (rispetta i PodDisruptionBudget), selezione multipla per azioni in blocco, **Apply YAML** (anche più documenti), esportazione CSV.
+- **Preferiti, recenti e palette comandi** (`Ctrl+K`) per saltare a cluster, risorse, namespace e viste.
 
-**Azioni**
-- Scala, riavvio del rollout, elimina (con conferma), cordon/uncordon e **drain** dei nodi (rispetta i PodDisruptionBudget).
-- **Selezione multipla** con eliminazione o riavvio in blocco.
-- **Port-forward** su pod e servizi, con pagina di gestione.
-- **Apply YAML** (server-side apply, anche multi-documento).
-- Esportazione della tabella in **CSV**.
+### Log, shell e terminale
 
-**Metriche**: campionamento ogni 15 s (ultima ora) di CPU/RAM per nodi e pod da metrics-server, con grafici nella dashboard (sparkline dei nodi, top pod) e nella scheda *Metriche* di nodi e pod.
+- **Log in streaming** con riconnessione automatica, pausa senza perdere righe, scroll che si ferma mentre leggi, filtro, timestamp, container precedente e salvataggio su file. Per Deployment, StatefulSet e DaemonSet i **log unificati di tutti i pod**, un colore per pod, con i pod nuovi aggiunti allo stream.
+- **Shell nei container** (xterm.js) con copia e incolla, e **debug container effimero** per entrare anche nei pod senza shell (distroless).
+- **Terminale integrato** con schede: una shell vera del tuo computer, a scelta tra quelle disponibili (su Linux le shell di `/etc/shells`; su Windows PowerShell, cmd, Git Bash e le distribuzioni WSL). `KUBECONFIG` punta a una copia temporanea del solo cluster connesso, così `kubectl` e `helm` usano subito quello giusto.
+- **Port-forward** su pod e servizi. Quelli salvati con *Mantieni sempre attivo* **si riaprono da soli** se cadono o al riavvio dell'app.
 
-**Filtri avanzati**: testo libero, `colonna:a|b`, `=`, `!=`, `>`, `<`, `>=`, `<=` (numeri e durate come `3d4h`), `ns:`, `name:`, `label:k=v` o `app=web`, `is:problem`, `/regex/`, negazione `-`, virgolette. Filtri salvabili.
+### Capire cosa non va
 
-**Mappa**: grafo dei collegamenti per namespace (Ingress → Service → Pod ← workload, Pod → ConfigMap/Secret/PVC/Nodo, Service ExternalName tra namespace), con evidenziazione del percorso al passaggio del mouse.
+<p align="center"><img src="docs/diagnosis.png" alt="Scheda Diagnosi di un pod in crash" width="860"></p>
 
-**Flotta**: stato di tutti i contesti del kubeconfig in una sola vista (versione, nodi, pod, errori). Attenzione: contatta tutti i cluster, plugin di autenticazione exec compresi, a ogni apertura/aggiornamento.
+- **«Perché non parte?»**: la scheda *Diagnosi* di pod e carichi riconosce immagini non scaricabili, ConfigMap o Secret mancanti, OOM, probe fallite, problemi di scheduling e di PVC, e propone l'azione da fare, con gli ultimi log prima del crash.
+- **Errori spiegati**: per gli errori comuni (cluster non raggiungibile, credenziali scadute, permessi, quota, certificato…) compaiono un suggerimento e, dove serve, un pulsante di rimedio. Le notifiche scompaiono da sole e si chiudono con la ✕.
+- **Overview del cluster**: pannello a spie (nodi, pod, warning) che si accendono quando qualcosa richiede attenzione, uso reale di CPU e RAM per nodo con libero e allocabile, warning recenti e pod più pesanti.
+- **Filtri avanzati** ovunque, Overview compresa: testo libero, `status:Running|Pending`, `=`, `!=`, `>`, `<` (anche su durate come `3d4h`), `ns:`, `name:`, `label:app=web`, `is:problem`, `/regex/`, negazione con `-`. I filtri si salvano.
+- **Metriche** di nodi e pod campionate ogni 15 s sull'ultima ora, con grafici.
+- **Mappa dei collegamenti** per namespace: Ingress → Service → Pod ← workload (con HPA e controller di operatori), e da Pod a ConfigMap, Secret, PVC → PV, ServiceAccount, NetworkPolicy e nodo. Ogni elemento mostra stato e dettagli; i **problemi** sono segnalati (servizio senza pod o senza pod pronti, ConfigMap/Secret/PVC/servizio referenziati ma inesistenti, repliche mancanti, riavvii, nodo in cordon) e si possono isolare con *Solo problemi*. Pannello laterale con le dipendenze cliccabili, filtri per tipo, ricerca, evidenziazione del percorso e gruppi di pod comprimibili.
+- **Eventi**, **Storage** (uso reale dei PVC), **Risorse inutilizzate** (ConfigMap, Secret, PVC non referenziati, workload a zero repliche) e **Permessi (RBAC)** con verifica `can-i` per utenti e ServiceAccount.
+- **Flotta**: stato di tutti i cluster in una vista, ricerca in tutti i cluster e **confronto** di un oggetto tra due cluster.
+- **Allarmi** su pod in errore e nodi NotReady, con campanella e notifica desktop.
 
-**Preferenze** (`Ctrl+,`): lingua (italiano/inglese), tema (scuro/chiaro/sistema), colore d'accento, densità, dimensione font, vista iniziale. I nomi delle colonne e i messaggi d'errore restituiti dal server restano in lingua originale.
+### Lavorare in sicurezza
 
-**Helm**: release installate per namespace, con valori, manifest, note e storico. Rollback e disinstallazione richiedono il comando `helm` nel PATH (non ancora provati su un cluster vero). Install/upgrade non sono previsti.
+- **Protezione per cluster**: *Conferma* richiede di scrivere il nome del cluster prima di ogni azione distruttiva; *Sola lettura* blocca ogni scrittura. Una fascia colorata sotto la barra del titolo ti ricorda dove sei.
+- **Cronologia e annulla**: ogni modifica fatta da PodPilot (YAML, eliminazione, scala, cordon, restart) viene registrata con lo stato precedente; si vede il diff e si può annullare.
+- **Sicurezza**: audit dei carichi (container privilegiati, root, `hostPath`, segreti in chiaro nelle variabili, tag mutabili, limiti mancanti) e scansione di un'immagine con [trivy](https://trivy.dev), se installato.
+- **Dimensionamento**: richieste confrontate con il picco osservato, suggerimento con il 20% di margine e quota sprecata.
 
-**Dashboard del cluster**: nodi, stato dei pod, uso di CPU/RAM, warning recenti.
+<p align="center"><img src="docs/security.png" alt="Audit di sicurezza dei carichi" width="860"></p>
 
-## Requisiti
+### GitOps e Helm
 
-- Go ≥ 1.26, Node.js ≥ 22 con npm
-- [Wails v2](https://wails.io/docs/gettingstarted/installation): `go install github.com/wailsapp/wails/v2/cmd/wails@latest`
-- Linux: `sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config build-essential`
+- **GitOps**: Application di Argo CD e risorse Flux con stato, salute, revisione e messaggio; azioni di refresh/sync, riconciliazione, sospensione e ripresa.
+- **Helm**: release per namespace con valori, manifest, note e storico; installazione e upgrade da chart locale, repository o `oci://`; rollback e disinstallazione. Richiede il comando `helm` nel `PATH`.
 
-> Su distribuzioni recenti WebKitGTK è alla versione 4.1: serve il tag `webkit2_41`.
-> `wails doctor` può segnalare `libwebkit` come mancante: è un falso allarme, controlla la versione 4.0.
+<p align="center"><img src="docs/gitops.png" alt="Vista GitOps con Argo CD e Flux" width="860"></p>
 
-## Uso
+### Su misura
+
+- **Viste salvate e link `podpilot://`**: salva dove sei (cluster, pagina, namespace, filtro) e condividi un link che riapre la stessa vista. Su Linux il link si apre anche dal sistema.
+- **Viste personalizzate**: una tabella tua per qualsiasi risorsa, con le colonne che scegli indicando il percorso del campo (ad esempio `status.sync.status`).
+- **Backup**: esporta e importa in un file preferenze, preferiti, viste, protezioni, port-forward salvati e cluster nascosti. Kubeconfig e credenziali non sono inclusi.
+- **Aspetto**: tema scuro, chiaro o di sistema, colore d'accento, densità e dimensione del testo, italiano o inglese, barra del titolo disegnata dall'app.
+- **Aggiornamenti**: controllo manuale delle release, o all'avvio se lo attivi.
+
+## Compilare dai sorgenti
+
+Servono Go ≥ 1.26, Node.js ≥ 22 e [Wails v2](https://wails.io/docs/gettingstarted/installation) (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`). Su Linux anche:
+
+```bash
+sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config build-essential
+```
 
 ```bash
 wails dev   -tags webkit2_41      # sviluppo con hot reload
 wails build -tags webkit2_41      # binario in build/bin/podpilot
+wails build -tags webkit2_41 -ldflags "-X podpilot/internal/app.version=1.0.0"   # con una versione
+./build/linux/deb.sh 1.0.0        # pacchetto .deb in dist/
 ```
 
-| Scorciatoia | Azione |
+> WebKitGTK 4.1 è la versione delle distribuzioni recenti, per questo serve il tag `webkit2_41`. `wails doctor` può segnalare `libwebkit` come mancante: è un falso allarme.
+
+## Scorciatoie
+
+| Tasto | Azione |
 |---|---|
-| `Ctrl+K` | Palette comandi |
-| `/` | Filtra la tabella |
-| `Esc` | Chiude il pannello di dettaglio |
-| `Ctrl+S` | Salva nell'editor YAML |
-
-La configurazione dell'app (kubeconfig aggiunti) è in `~/.config/podpilot/config.json`. PodPilot **non** modifica mai i tuoi kubeconfig.
-
-## Struttura
-
-```
-app.go        stato, client per cluster, kubeconfig
-resources.go  discovery, tabelle live, YAML, azioni, drain, diff
-rollout.go    cronologia revisioni e rollback dei Deployment
-helm.go       release Helm (lettura dai Secret)
-stream.go     log, shell (exec), port-forward
-overview.go   dashboard del cluster
-config.go     kubeconfig aggiuntivi, salvataggio file
-frontend/     interfaccia Svelte 5 (src/lib/*.svelte)
-app_test.go   test end-to-end su un cluster reale
-```
-
-## Strumenti di analisi e debug
-
-- **Debug container effimero** (scheda Shell → *Debug*): apre una shell anche nei pod senza `sh` (distroless), condividendo i processi del container scelto.
-- **Log e shell dei workload**: i CronJob mostrano i log dei loro ultimi Job; la shell dei Deployment/StatefulSet/DaemonSet/Job chiede su quale pod aprirsi.
-- **Eventi** del cluster aggiornati ogni 4 s (filtro per gravità e testo), **Storage** (uso reale dei PVC dal kubelet), **Risorse inutilizzate** (ConfigMap/Secret/PVC non referenziati, workload a 0 repliche, con eliminazione) e **Permessi (RBAC)**: cosa puoi fare tu e verifica di un ServiceAccount o utente (`can-i`).
-- **Ricerca in tutti i cluster** (vista Flotta) e **confronto** di un oggetto tra due cluster (diff senza status e metadati di sistema).
-- **Allarmi**: ogni 20 s controlla pod in errore e nodi NotReady del cluster connesso; campanella nella barra, notifica desktop (Linux `notify-send`, macOS) disattivabile.
-- **Helm install/upgrade** da chart locale, repository o `oci://`, con values modificabili (richiede `helm` nel PATH).
-- **Preferiti** (stella nel dettaglio, anche nella palette), **recenti** e **Nuova finestra** (un secondo processo, per usare due cluster affiancati).
-- **Aggiornamenti**: controllo manuale (o all'avvio, se attivato) delle release su GitHub.
-
-## Download
-
-Ogni tag `vX.Y.Z` pubblica su GitHub Releases i soli binari (Linux e Windows), compilati dal workflow `.github/workflows/release.yml`. Su Linux servono GTK3 e WebKitGTK 4.1.
-
-## Finestra, icona e impostazioni
-
-- Barra del titolo **disegnata dall'app** (tema, accento e pulsanti riduci/ingrandisci/chiudi coerenti con l'interfaccia); si trascina dalla barra e il doppio clic ingrandisce.
-- Impostazioni (icona nella barra, `Ctrl+,`) in una pagina a sezioni: Aspetto, Generale, Kubeconfig (file aggiunti e cluster nascosti) e Informazioni (versione, autore, repository, versioni di Go e client-go).
-- Su Linux, per avere l'icona nel lanciatore: `./build/linux/install.sh` (copia binario, icona e voce `.desktop` in `~/.local`). La versione si imposta in build: `wails build -tags webkit2_41 -ldflags "-X main.version=1.0.0"`.
+| `Ctrl+K` | palette comandi (accetta anche un link `podpilot://`) |
+| `/` | filtra la tabella |
+| `Esc` | chiude il pannello di dettaglio |
+| `Ctrl+S` | salva nell'editor YAML |
+| `Ctrl+,` | impostazioni |
+| ``Ctrl+` `` | terminale integrato |
 
 ## Test
 
-Il test end-to-end esercita il backend su un cluster vero (apply, tabella live, YAML, diff di anteprima, scale, restart, revisioni e rollback, Helm, eventi, log singoli e unificati, exec, port-forward, overview, cordon, drain, metriche). Con [kind](https://kind.sigs.k8s.io):
+Il test end-to-end esercita il backend su un cluster vero: apply, tabelle live, YAML e diff, scale, restart, rollback, Helm, log singoli e unificati, exec, port-forward, cordon e drain, metriche, diagnosi, cronologia con annulla, sola lettura, GitOps (con un CRD Argo di prova), dimensionamento, audit e port-forward salvati. Con [kind](https://kind.sigs.k8s.io):
 
 ```bash
 kind create cluster --name podpilot-test --kubeconfig /tmp/pp-kubeconfig
 PODPILOT_E2E=/tmp/pp-kubeconfig go test -tags webkit2_41 -run E2E -v ./...
-# opzionale, per verificare anche le colonne CPU/Memoria:
+# opzionale, per le colonne CPU/Memoria:
 # PODPILOT_METRICS_YAML=<manifest di metrics-server con --kubelet-insecure-tls>
 ```
 
-Senza `PODPILOT_E2E` il test viene saltato. La logica del frontend (filtri, layout della mappa, traduzioni) ha test unitari: `cd frontend && npm test`.
+Senza `PODPILOT_E2E` il test viene saltato. Il frontend (filtri, mappa, traduzioni, errori) ha test unitari: `cd frontend && npm test`.
 
-## Design
+## Struttura del repository
 
-Interfaccia scura e sobria pensata come uno strumento di lavoro: grafite neutra, un solo accento (il blu del logo), stati con colori smorzati e un piccolo marcatore quadrato, linee sottili al posto di ombre e card, tipografia IBM Plex Sans / Plex Mono con cifre tabulari.
+```
+main.go                 avvio Wails (finestra, asset incorporati)
+internal/app/           backend Go: tutta l'API esposta al frontend
+frontend/               interfaccia Svelte 5
+  src/lib/core/           store, preferenze, traduzioni, errori, filtri
+  src/lib/shell/          barra del titolo, barra laterale, palette, impostazioni
+  src/lib/views/          pagine (panoramica, flotta, mappa, GitOps, sicurezza…)
+  src/lib/resource/       tabelle, dettaglio, log, terminali, dialoghi
+  src/lib/ui/             grafici, icone, logo
+  tests/                  test unitari
+build/                  icone, installer Windows (NSIS), script .deb e .desktop
+docs/                   immagini di questo file
+.github/workflows/      verifiche e release
+```
 
 ## Limiti noti
 
-- Si lavora su un cluster alla volta; la Flotta è solo una panoramica.
-- Il debug container richiede un'immagine scaricabile dal cluster (di default `busybox:1.36`) e Kubernetes ≥ 1.25.
-- Le notifiche desktop non sono disponibili su Windows (restano campanella e avviso nell'app).
-- Windows: il binario è compilato dal workflow ma non è stato provato. macOS non è fornito.
-- Helm: niente install/upgrade; si leggono solo le release salvate nei Secret, non nei ConfigMap.
-- L'autenticazione usa quella del kubeconfig (exec plugin inclusi).
-- Provato su Linux; macOS e Windows non sono stati verificati.
+- Si lavora su un cluster alla volta; la Flotta è una panoramica.
+- Il debug container richiede Kubernetes ≥ 1.25 e un'immagine scaricabile dal cluster (di default `busybox:1.36`).
+- Le notifiche desktop non sono disponibili su Windows (restano campanella e avvisi nell'app). I link `podpilot://` dal sistema funzionano solo su Linux.
+- Helm legge le release salvate nei Secret, non nei ConfigMap.
+- La scansione delle immagini richiede `trivy`; export e import del backup non sono ancora stati provati su un'installazione reale.
+- Provato su Linux. Il binario Windows è compilato dal workflow ma non è stato verificato; macOS non è fornito.

@@ -1,4 +1,4 @@
-export namespace main {
+export namespace app {
 	
 	export class AppInfo {
 	    version: string;
@@ -38,6 +38,36 @@ export namespace main {
 	        this.reason = source["reason"];
 	    }
 	}
+	export class Change {
+	    id: string;
+	    time: number;
+	    cluster: string;
+	    action: string;
+	    ref: string;
+	    namespace: string;
+	    name: string;
+	    before: string;
+	    after: string;
+	    undone: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Change(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.time = source["time"];
+	        this.cluster = source["cluster"];
+	        this.action = source["action"];
+	        this.ref = source["ref"];
+	        this.namespace = source["namespace"];
+	        this.name = source["name"];
+	        this.before = source["before"];
+	        this.after = source["after"];
+	        this.undone = source["undone"];
+	    }
+	}
 	export class Kind {
 	    ref: string;
 	    group: string;
@@ -70,6 +100,122 @@ export namespace main {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.version = source["version"];
 	        this.kinds = this.convertValues(source["kinds"], Kind);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CustomRow {
+	    namespace: string;
+	    name: string;
+	    cells: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CustomRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.namespace = source["namespace"];
+	        this.name = source["name"];
+	        this.cells = source["cells"];
+	    }
+	}
+	export class ViewColumn {
+	    title: string;
+	    path: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ViewColumn(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.path = source["path"];
+	    }
+	}
+	export class CustomView {
+	    name: string;
+	    ref: string;
+	    columns: ViewColumn[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CustomView(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.ref = source["ref"];
+	        this.columns = this.convertValues(source["columns"], ViewColumn);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class Finding {
+	    severity: string;
+	    title: string;
+	    detail: string;
+	    fix: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Finding(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.severity = source["severity"];
+	        this.title = source["title"];
+	        this.detail = source["detail"];
+	        this.fix = source["fix"];
+	    }
+	}
+	export class DiagResult {
+	    pod: string;
+	    status: string;
+	    findings: Finding[];
+	
+	    static createFrom(source: any = {}) {
+	        return new DiagResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.pod = source["pod"];
+	        this.status = source["status"];
+	        this.findings = this.convertValues(source["findings"], Finding);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -128,6 +274,7 @@ export namespace main {
 	        this.namespace = source["namespace"];
 	    }
 	}
+	
 	export class FleetPod {
 	    cluster: string;
 	    namespace: string;
@@ -239,6 +386,8 @@ export namespace main {
 	    name: string;
 	    namespace: string;
 	    status: string;
+	    detail: string;
+	    issue: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new GNode(source);
@@ -251,6 +400,40 @@ export namespace main {
 	        this.name = source["name"];
 	        this.namespace = source["namespace"];
 	        this.status = source["status"];
+	        this.detail = source["detail"];
+	        this.issue = source["issue"];
+	    }
+	}
+	export class GitOpsItem {
+	    system: string;
+	    kind: string;
+	    ref: string;
+	    namespace: string;
+	    name: string;
+	    sync: string;
+	    health: string;
+	    revision: string;
+	    source: string;
+	    message: string;
+	    suspended: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GitOpsItem(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.system = source["system"];
+	        this.kind = source["kind"];
+	        this.ref = source["ref"];
+	        this.namespace = source["namespace"];
+	        this.name = source["name"];
+	        this.sync = source["sync"];
+	        this.health = source["health"];
+	        this.revision = source["revision"];
+	        this.source = source["source"];
+	        this.message = source["message"];
+	        this.suspended = source["suspended"];
 	    }
 	}
 	export class Graph {
@@ -406,6 +589,30 @@ export namespace main {
 	        this.info = source["info"];
 	    }
 	}
+	export class Issue {
+	    severity: string;
+	    rule: string;
+	    kind: string;
+	    namespace: string;
+	    name: string;
+	    container: string;
+	    detail: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Issue(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.severity = source["severity"];
+	        this.rule = source["rule"];
+	        this.kind = source["kind"];
+	        this.namespace = source["namespace"];
+	        this.name = source["name"];
+	        this.container = source["container"];
+	        this.detail = source["detail"];
+	    }
+	}
 	
 	export class TopPod {
 	    namespace: string;
@@ -539,9 +746,28 @@ export namespace main {
 	        this.json = source["json"];
 	    }
 	}
+	export class OvPod {
+	    namespace: string;
+	    name: string;
+	    status: string;
+	    node: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new OvPod(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.namespace = source["namespace"];
+	        this.name = source["name"];
+	        this.status = source["status"];
+	        this.node = source["node"];
+	    }
+	}
 	export class Overview {
 	    nodes: NodeInfo[];
 	    pods: Record<string, number>;
+	    podList: OvPod[];
 	    namespaces: number;
 	    warnings: EventInfo[];
 	    deployments: number;
@@ -555,6 +781,7 @@ export namespace main {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.nodes = this.convertValues(source["nodes"], NodeInfo);
 	        this.pods = source["pods"];
+	        this.podList = this.convertValues(source["podList"], OvPod);
 	        this.namespaces = source["namespaces"];
 	        this.warnings = this.convertValues(source["warnings"], EventInfo);
 	        this.deployments = source["deployments"];
@@ -685,6 +912,138 @@ export namespace main {
 	        this.urls = source["urls"];
 	    }
 	}
+	export class SavedForwardState {
+	    id: string;
+	    cluster: string;
+	    namespace: string;
+	    kind: string;
+	    name: string;
+	    local: number;
+	    remote: number;
+	    active: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new SavedForwardState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.cluster = source["cluster"];
+	        this.namespace = source["namespace"];
+	        this.kind = source["kind"];
+	        this.name = source["name"];
+	        this.local = source["local"];
+	        this.remote = source["remote"];
+	        this.active = source["active"];
+	    }
+	}
+	export class Vuln {
+	    ID: string;
+	    Pkg: string;
+	    Installed: string;
+	    Fixed: string;
+	    Severity: string;
+	    Title: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Vuln(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.Pkg = source["Pkg"];
+	        this.Installed = source["Installed"];
+	        this.Fixed = source["Fixed"];
+	        this.Severity = source["Severity"];
+	        this.Title = source["Title"];
+	    }
+	}
+	export class ScanResult {
+	    image: string;
+	    critical: number;
+	    high: number;
+	    top: Vuln[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ScanResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.image = source["image"];
+	        this.critical = source["critical"];
+	        this.high = source["high"];
+	        this.top = this.convertValues(source["top"], Vuln);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class ShellInfo {
+	    id: string;
+	    name: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ShellInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	    }
+	}
+	export class Sizing {
+	    kind: string;
+	    ref: string;
+	    namespace: string;
+	    name: string;
+	    pods: number;
+	    reqCpu: number;
+	    reqMem: number;
+	    peakCpu: number;
+	    peakMem: number;
+	    sugCpu: number;
+	    sugMem: number;
+	    noRequests: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Sizing(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.ref = source["ref"];
+	        this.namespace = source["namespace"];
+	        this.name = source["name"];
+	        this.pods = source["pods"];
+	        this.reqCpu = source["reqCpu"];
+	        this.reqMem = source["reqMem"];
+	        this.peakCpu = source["peakCpu"];
+	        this.peakMem = source["peakMem"];
+	        this.sugCpu = source["sugCpu"];
+	        this.sugMem = source["sugMem"];
+	        this.noRequests = source["noRequests"];
+	    }
+	}
 	
 	export class Unused {
 	    kind: string;
@@ -724,6 +1083,7 @@ export namespace main {
 	        this.newer = source["newer"];
 	    }
 	}
+	
 
 }
 
